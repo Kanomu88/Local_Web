@@ -39,12 +39,13 @@ function runPythonUpscale(
   inputPath: string,
   outputPath: string,
   model: string,
-  scale: number
+  scale: number,
+  textMode: boolean
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const proc = spawn(
       pythonBin,
-      [scriptPath, inputPath, outputPath, model, String(scale)],
+      [scriptPath, inputPath, outputPath, model, String(scale), textMode ? "true" : "false"],
       { windowsHide: true }
     );
     let stderr = "";
@@ -78,11 +79,12 @@ export async function POST(req: NextRequest) {
     const imageUrl = String(form.get("imageUrl") || "").trim();
 
     const engine = String(form.get("engine") || "ai").toLowerCase(); // "ai" | "fast"
-    const model = String(form.get("model") || "realesr-general-x4v3").trim();
+    const model = String(form.get("model") || "high-fidelity-4x").trim();
     const scaleRaw = Number(form.get("scale") || 2);
     const scale = [1, 2, 4].includes(scaleRaw) ? scaleRaw : 2;
+    const textMode = form.get("textMode") === "true";
 
-    const sharpen = Math.max(0, Math.min(3, Number(form.get("sharpen") ?? 0.6)));
+    const sharpen = Math.max(0, Math.min(3, Number(form.get("sharpen") ?? 0.2)));
     const denoise = Math.max(0, Math.min(3, Number(form.get("denoise") ?? 0)));
     const autoContrast = form.get("autoContrast") === "true";
     const brightness = Math.max(0.7, Math.min(1.4, Number(form.get("brightness") ?? 1)));
@@ -139,15 +141,15 @@ export async function POST(req: NextRequest) {
 
       const scriptPath = path.join(process.cwd(), "scripts", "upscale_image.py");
       const pythonBin = resolvePythonBin();
-      await runPythonUpscale(pythonBin, scriptPath, inputPath, outputPath, model, scale);
+      await runPythonUpscale(pythonBin, scriptPath, inputPath, outputPath, model, scale, textMode);
 
       if (!fs.existsSync(outputPath)) {
         throw new Error("Upscaled output file was not produced.");
       }
       stageBuf = fs.readFileSync(outputPath);
     } else if (scale > 1) {
-      const targetW = Math.min(6000, origW * scale);
-      const targetH = Math.min(6000, origH * scale);
+      const targetW = Math.min(8192, origW * scale);
+      const targetH = Math.min(8192, origH * scale);
       stageBuf = await sharp(stageBuf)
         .resize({
           width: targetW,
@@ -176,9 +178,28 @@ export async function POST(req: NextRequest) {
     }
 
     if (sharpen > 0) {
-      // Unsharp mask: sigma scales cleanly with strength
-      const sigma = 0.6 + sharpen * 0.55;
-      pipeline = pipeline.sharpen({ sigma, m1: 0.8 + sharpen * 0.4, m2: 1.5 + sharpen * 0.8 });
+      if (engine === "ai") {
+        // Halo-clamped gentle edge sharpening so text & fine strokes stay crisp without ringing
+        const sigma = 0.5 + sharpen * 0.3;
+        pipeline = pipeline.sharpen({
+          sigma,
+          m1: 0.2,
+          m2: 0.6 + sharpen * 0.75,
+          x1: 2.0,
+          y2: 12,
+          y3: 12,
+        });
+      } else {
+        const sigma = 0.6 + sharpen * 0.45;
+        pipeline = pipeline.sharpen({
+          sigma,
+          m1: 0.5 + sharpen * 0.3,
+          m2: 1.2 + sharpen * 0.7,
+          x1: 2.0,
+          y2: 18,
+          y3: 18,
+        });
+      }
     }
 
     let outMime = "image/png";

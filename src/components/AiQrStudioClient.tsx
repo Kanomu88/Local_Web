@@ -105,10 +105,15 @@ export function AiQrStudioClient({ initialMode = "upscale" }: { initialMode?: St
   const [upOrigUrl, setUpOrigUrl] = useState<string | null>(null);
   const [upEngine, setUpEngine] = useState<"ai" | "fast">("ai");
   const [upModel, setUpModel] = useState<
-    "realesr-general-x4v3" | "realesrgan-x4plus" | "realesrgan-x4plus-anime"
-  >("realesr-general-x4v3");
+    | "high-fidelity-4x"
+    | "nomos-uni-2x"
+    | "ultrasharp-v2"
+    | "clear-reality-4x"
+    | "realesrgan-x4plus-anime"
+  >("high-fidelity-4x");
   const [upScale, setUpScale] = useState<1 | 2 | 4>(2);
-  const [upSharpen, setUpSharpen] = useState(0.6);
+  const [upTextMode, setUpTextMode] = useState(true);
+  const [upSharpen, setUpSharpen] = useState(0.2);
   const [upDenoise, setUpDenoise] = useState(0);
   const [upAutoContrast, setUpAutoContrast] = useState(false);
   const [upBrightness, setUpBrightness] = useState(1);
@@ -183,51 +188,69 @@ export function AiQrStudioClient({ initialMode = "upscale" }: { initialMode?: St
   const qrCanvasRef = useRef<HTMLCanvasElement>(null);
 
   // --- AI UPSCALE RUN ---
-  const applyUpscalePreset = (preset: "photo2x" | "photo4x" | "anime4x" | "restore1x" | "fast") => {
-    if (preset === "photo2x") {
+  const applyUpscalePreset = (
+    preset: "text2x" | "fast2x" | "photo4x" | "clear4x" | "anime4x" | "restore1x"
+  ) => {
+    if (preset === "text2x") {
       setUpEngine("ai");
-      setUpModel("realesr-general-x4v3");
+      setUpModel("high-fidelity-4x");
       setUpScale(2);
-      setUpSharpen(0.6);
+      setUpTextMode(true);
+      setUpSharpen(0.2);
       setUpDenoise(0);
       setUpAutoContrast(false);
       setUpBrightness(1);
-      setUpSaturation(1.05);
+      setUpSaturation(1);
+    } else if (preset === "fast2x") {
+      setUpEngine("ai");
+      setUpModel("nomos-uni-2x");
+      setUpScale(2);
+      setUpTextMode(true);
+      setUpSharpen(0.2);
+      setUpDenoise(0);
+      setUpAutoContrast(false);
+      setUpBrightness(1);
+      setUpSaturation(1);
     } else if (preset === "photo4x") {
       setUpEngine("ai");
-      setUpModel("realesrgan-x4plus");
+      setUpModel("ultrasharp-v2");
       setUpScale(4);
-      setUpSharpen(0.5);
+      setUpTextMode(false);
+      setUpSharpen(0.2);
       setUpDenoise(0);
       setUpAutoContrast(false);
       setUpBrightness(1);
-      setUpSaturation(1.05);
+      setUpSaturation(1.03);
+    } else if (preset === "clear4x") {
+      setUpEngine("ai");
+      setUpModel("clear-reality-4x");
+      setUpScale(4);
+      setUpTextMode(false);
+      setUpSharpen(0.2);
+      setUpDenoise(0);
+      setUpAutoContrast(false);
+      setUpBrightness(1);
+      setUpSaturation(1.02);
     } else if (preset === "anime4x") {
       setUpEngine("ai");
       setUpModel("realesrgan-x4plus-anime");
       setUpScale(4);
-      setUpSharpen(0.4);
+      setUpTextMode(false);
+      setUpSharpen(0.2);
       setUpDenoise(0);
       setUpAutoContrast(false);
       setUpBrightness(1);
-      setUpSaturation(1.05);
-    } else if (preset === "restore1x") {
-      setUpEngine("ai");
-      setUpModel("realesr-general-x4v3");
-      setUpScale(1);
-      setUpSharpen(0.8);
-      setUpDenoise(1);
-      setUpAutoContrast(true);
-      setUpBrightness(1.03);
-      setUpSaturation(1.08);
+      setUpSaturation(1.04);
     } else {
-      setUpEngine("fast");
-      setUpScale(2);
-      setUpSharpen(1.3);
+      setUpEngine("ai");
+      setUpModel("high-fidelity-4x");
+      setUpScale(1);
+      setUpTextMode(true);
+      setUpSharpen(0.3);
       setUpDenoise(0);
-      setUpAutoContrast(true);
-      setUpBrightness(1.02);
-      setUpSaturation(1.08);
+      setUpAutoContrast(false);
+      setUpBrightness(1);
+      setUpSaturation(1);
     }
   };
 
@@ -251,6 +274,7 @@ export function AiQrStudioClient({ initialMode = "upscale" }: { initialMode?: St
       form.append("engine", upEngine);
       form.append("model", upModel);
       form.append("scale", String(upScale));
+      form.append("textMode", String(upTextMode));
       form.append("sharpen", String(upSharpen));
       form.append("denoise", String(upDenoise));
       form.append("autoContrast", String(upAutoContrast));
@@ -740,38 +764,45 @@ export function AiQrStudioClient({ initialMode = "upscale" }: { initialMode?: St
               <span className="font-black text-gray-700 mr-1">โหมดแนะนำ:</span>
               <button
                 type="button"
-                onClick={() => applyUpscalePreset("photo2x")}
-                className="px-3 py-1.5 border-2 border-black bg-amber-100 hover:bg-amber-200 font-bold"
+                onClick={() => applyUpscalePreset("text2x")}
+                className="px-3 py-1.5 border-2 border-black bg-amber-200 hover:bg-amber-300 font-black"
               >
-                Photo HD 2x (คมสุด · เร็ว)
+                ชัดอ่านรู้เรื่อง / เอกสาร·แชท·สลิป (2x แนะนำ)
+              </button>
+              <button
+                type="button"
+                onClick={() => applyUpscalePreset("fast2x")}
+                className="px-3 py-1.5 border-2 border-black bg-emerald-100 hover:bg-emerald-200 font-bold"
+              >
+                คมชัดเร็วพิเศษ 2x (NomosUni)
               </button>
               <button
                 type="button"
                 onClick={() => applyUpscalePreset("photo4x")}
                 className="px-3 py-1.5 border-2 border-black bg-orange-100 hover:bg-orange-200 font-bold"
               >
-                Real-ESRGAN x4+ (รายละเอียดสูงสุด)
+                ภาพถ่าย / สินค้า 4x (UltraSharp V2)
+              </button>
+              <button
+                type="button"
+                onClick={() => applyUpscalePreset("clear4x")}
+                className="px-3 py-1.5 border-2 border-black bg-yellow-100 hover:bg-yellow-200 font-bold"
+              >
+                4x เร็วพิเศษ (ClearReality)
               </button>
               <button
                 type="button"
                 onClick={() => applyUpscalePreset("anime4x")}
                 className="px-3 py-1.5 border-2 border-black bg-pink-100 hover:bg-pink-200 font-bold"
               >
-                Anime / โลโก้ / ลายเส้น 4x
+                Anime / การ์ตูน 4x
               </button>
               <button
                 type="button"
                 onClick={() => applyUpscalePreset("restore1x")}
                 className="px-3 py-1.5 border-2 border-black bg-sky-100 hover:bg-sky-200 font-bold"
               >
-                กู้ภาพเบลอ/ภาพเก่า (1x)
-              </button>
-              <button
-                type="button"
-                onClick={() => applyUpscalePreset("fast")}
-                className="px-3 py-1.5 border-2 border-black bg-gray-100 hover:bg-gray-200 font-bold"
-              >
-                Fast Enhance (&lt;1 วิ)
+                กู้ภาพเบลอขนาดเดิม (1x)
               </button>
             </div>
 
@@ -835,24 +866,32 @@ export function AiQrStudioClient({ initialMode = "upscale" }: { initialMode?: St
                       setUpEngine("ai");
                       setUpModel(
                         v as
-                          | "realesr-general-x4v3"
-                          | "realesrgan-x4plus"
+                          | "high-fidelity-4x"
+                          | "nomos-uni-2x"
+                          | "ultrasharp-v2"
+                          | "clear-reality-4x"
                           | "realesrgan-x4plus-anime"
                       );
                     }
                   }}
                   className="w-full h-9 px-2 border-2 border-black bg-white font-bold"
                 >
-                  <option value="realesr-general-x4v3">
-                    Real-ESRGAN v3 (คมชัด + เร็ว · แนะนำ)
+                  <option value="high-fidelity-4x">
+                    Upscayl High-Fidelity 4x (รักษาต้นฉบับ · อ่านตัวอักษรไม่เพี้ยน · แนะนำ)
                   </option>
-                  <option value="realesrgan-x4plus">
-                    Real-ESRGAN x4+ (ภาพถ่ายรายละเอียดสูงสุด)
+                  <option value="nomos-uni-2x">
+                    2xNomosUni Compact (เร็วมาก · คมชัดตัวอักษร/แชท/สกรีนช็อต 2x)
+                  </option>
+                  <option value="ultrasharp-v2">
+                    UltraSharp V2 RealPLKSR (ภาพถ่าย &amp; สินค้า คมจัด 4x)
+                  </option>
+                  <option value="clear-reality-4x">
+                    ClearReality V1 (4x เร็วพิเศษ ภาพทั่วไป)
                   </option>
                   <option value="realesrgan-x4plus-anime">
-                    Real-ESRGAN Anime 6B (การ์ตูน/โลโก้/ตัวอักษร)
+                    Real-ESRGAN Anime 6B (การ์ตูน 2D / ภาพวาดลายเส้น)
                   </option>
-                  <option value="fast">Fast Lanczos + Unsharp (เร็วสุด &lt;1วิ)</option>
+                  <option value="fast">Fast Lanczos + Unsharp (ไม่ใช้ AI · เร็วสุด &lt;1วิ)</option>
                 </select>
               </div>
 
@@ -914,11 +953,20 @@ export function AiQrStudioClient({ initialMode = "upscale" }: { initialMode?: St
                 <label className="inline-flex items-center gap-2 cursor-pointer font-bold">
                   <input
                     type="checkbox"
+                    checked={upTextMode}
+                    onChange={(e) => setUpTextMode(e.target.checked)}
+                    className="w-4 h-4 accent-amber-600"
+                  />
+                  <span>โหมดคมชัดตัวอักษร (ปรับคมไม่ให้สีเพี้ยน/ไม่เกิดขอบหลอก)</span>
+                </label>
+                <label className="inline-flex items-center gap-2 cursor-pointer font-bold">
+                  <input
+                    type="checkbox"
                     checked={upAutoContrast}
                     onChange={(e) => setUpAutoContrast(e.target.checked)}
                     className="w-4 h-4 accent-amber-600"
                   />
-                  <span>Auto-Contrast (ดึงแสงเงาภาพมัวให้สดใส)</span>
+                  <span>Auto-Contrast (ดึงแสงเงาภาพมัว)</span>
                 </label>
                 <div className="inline-flex items-center gap-2">
                   <span className="font-bold">ความสว่าง ({Math.round(upBrightness * 100)}%):</span>
