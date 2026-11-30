@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.data/
+.venv/
+out/
+*.log
+.env
+.env*.local
+tsconfig.tsbuildinfo
+test/
+test-modul/
+test.sh
